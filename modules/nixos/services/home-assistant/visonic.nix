@@ -40,6 +40,12 @@ in {
 
   config = lib.mkIf cfg.enable {
     services.home-assistant = lib.mkIf cfg.ui.enable {
+      config."template".binary_sensor = [{
+        name = "Visonic Alarm ready";
+        unique_id = "visonic_alarm_ready";
+        state = "{{ is_state_attr('alarm_control_panel.visonic_alarm', 'ready', true) }}";
+        icon = "{% if is_state_attr('alarm_control_panel.visonic_alarm', 'ready', true) %} mdi:check-circle {% else %} mdi:close-circle {% endif %}";
+      }];
       lovelaceConfig = {
         # Dashboards can be created using the edit UI, or using Lovelace. Using one disables the other way.
         # This option defines the config for lovelace.
@@ -58,11 +64,23 @@ in {
                 ];
                 column_span = 4;
               }
+              {
+                # type: entity
+                # entity: alarm_control_panel.visonic_alarm
+                # show_name: true
+                # name: 'Alarm ready'
+                # state_content:
+                #   - ready
+              }
             ];
             badges = let
               generateBadge = sensor: name: { type = "entity"; show_name = true; show_state = true; show_icon = true; entity = "binary_sensor.${sensor}"; inherit name; };
               prepend_visonic = name: value: lib.nameValuePair "visonic_${name}" value;
             in (lib.mapAttrsToList generateBadge (lib.mapAttrs' prepend_visonic cfg.ui.sensors.magnet)) ++ (lib.mapAttrsToList generateBadge cfg.ui.sensors.other);
+            footer.card = {
+                type = "tile";
+                entity = "alarm_control_panel.visonic_alarm";
+            };
           }
         ];
       };

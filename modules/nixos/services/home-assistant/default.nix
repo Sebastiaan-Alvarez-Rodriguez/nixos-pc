@@ -157,17 +157,6 @@ in {
               { type = "thermostat"; entity = "climate.anna"; show_current_as_primary = true; }
             ];
           }
-          {
-            type = "sidebar";
-            path = "sun";
-            title = "sun";
-            icon = "mdi:sun-clock";
-            cards = [
-              { type = "gauge"; entity = "sensor.solaredge_energy_today"; min = 0; max = 50000; }
-              { type = "gauge"; entity = "sensor.solaredge_current_power"; min = 0; max = 10000; needle = false; }
-              { type = "entity"; entity = "sensor.solaredge_lifetime_energy"; }
-            ];
-          }
         ];
       };
 
