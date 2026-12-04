@@ -13,43 +13,37 @@
     localStorageDir = ../../../secrets/rekey/${config.my.hardware.networking.hostname};
   };
 
-  my.system.boot = {
-    enable = true;
-    tmp.clean = true;
-    kind = "systemd";
-  };
-
   my.system = { # contains common system packages and settings shared between hosts.
-    home.users."rdn" = { config, ... }: {
-      imports = [
-        "${inputs.self}/modules/home" # generic home module so we have access to all my.home.... options.
-        "${inputs.self}/hosts/homes/rdn@helium" # specific home module of a user, e.g. hosts/homes/user@host.
-      ];
-      my.home = {
-        bat.enable = true;
-        editor = {
-          helix = true;
-          editor-name = "hx";
-        };
-        nix = {
-          enable = true;
-          inputs.link = true;
-          inputs.addToRegistry = true;
-          inputs.addToNixPath = true;
-          inputs.overrideNixpkgs = true;
-        };
-      };
-    };
-    home.users."mrs" = { config, ... }: {
-      imports = [
-        "${inputs.self}/modules/home" # generic home module so we have access to all my.home.... options.
-        "${inputs.self}/hosts/homes/mrs@helium" # specific home module of a user, e.g. hosts/homes/user@host.
-      ];
+    boot = {
+      enable = true;
+      tmp.clean = true;
+      kind = "systemd";
     };
     packages = {
       enable = true;
       allowUnfree = true;
     };
+    stylix.enable = true;
+  };
+
+  my.system.home.users."rdn" = { config, ... }: {
+    imports = [
+      "${inputs.self}/modules/home" # generic home module so we have access to all my.home.... options.
+      "${inputs.self}/hosts/homes/rdn@helium" # specific home module of a user, e.g. hosts/homes/user@host.
+    ];
+    my.home = {
+      bat.enable = true;
+      editor = {
+        helix = true;
+        editor-name = "hx";
+      };
+    };
+  };
+  my.system.home.users."mrs" = { config, ... }: {
+    imports = [
+      "${inputs.self}/modules/home" # generic home module so we have access to all my.home.... options.
+      "${inputs.self}/hosts/homes/mrs@helium" # specific home module of a user, e.g. hosts/homes/user@host.
+    ];
   };
 
   my.services = {

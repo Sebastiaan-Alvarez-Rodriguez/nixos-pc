@@ -11,7 +11,6 @@
     ./gtk
     ./mail
     ./mpv
-    ./nix
     ./nix-index
     ./nm-applet
     ./power-alert

@@ -27,10 +27,12 @@ in {
 
   };
 
-  config.stylix = lib.mkIf cfg.enable {
-    enable = true;
-    autoEnable = cfg.auto-enable;
-    base16Scheme = lib.mkIf (cfg.theme != null) "${pkgs.base16-schemes}/share/themes/${cfg.theme}.yaml";
-    image = lib.mkIf (cfg.image != null) cfg.image;
+  config = lib.mkIf cfg.enable {
+    stylix = {
+      enable = true;
+      autoEnable = cfg.auto-enable;
+      base16Scheme = lib.mkIf (cfg.theme != null) "${pkgs.base16-schemes}/share/themes/${cfg.theme}.yaml";
+      image = lib.mkIf (cfg.image != null) cfg.image;
+    };
   };
 }

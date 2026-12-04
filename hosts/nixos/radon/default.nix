@@ -25,13 +25,6 @@
       };
     };
 
-    nix = {
-      enable = true;
-      inputs.link = true;
-      inputs.addToRegistry = true;
-      inputs.addToNixPath = true;
-      inputs.overrideNixpkgs = true;
-    };
     packages = {
       enable = true;
       allowUnfree = true;
@@ -74,14 +67,6 @@
         helix = true;
         editor-name = "hx";
       };
-
-      # nix = {
-      #   enable = true;
-      #   inputs.link = true;
-      #   inputs.addToRegistry = true;
-      #   inputs.addToNixPath = true;
-      #   inputs.overrideNixpkgs = true;
-      # };
 
       # spotify.enable = true;
       ssh.enable = true;
