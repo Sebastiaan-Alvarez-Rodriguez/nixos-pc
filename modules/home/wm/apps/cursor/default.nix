@@ -28,6 +28,7 @@ in {
     ];
     
     home.pointerCursor = {
+      enable = true;
       inherit (cfg) name package;
       gtk.enable = cfg.gtk;
       x11.enable = cfg.x11;

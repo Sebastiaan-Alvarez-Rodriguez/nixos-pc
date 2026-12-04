@@ -37,6 +37,7 @@
       allowUnfree = true;
       default-pkgs = with pkgs; [ curl micro vim wget ];
     };
+    stylix.enable = true;
   };
 
   my.programs.steam = {
@@ -74,13 +75,13 @@
         editor-name = "hx";
       };
 
-      nix = {
-        enable = true;
-        inputs.link = true;
-        inputs.addToRegistry = true;
-        inputs.addToNixPath = true;
-        inputs.overrideNixpkgs = true;
-      };
+      # nix = {
+      #   enable = true;
+      #   inputs.link = true;
+      #   inputs.addToRegistry = true;
+      #   inputs.addToNixPath = true;
+      #   inputs.overrideNixpkgs = true;
+      # };
 
       # spotify.enable = true;
       ssh.enable = true;

@@ -2,7 +2,7 @@
 { config, inputs, lib, pkgs, ... }: let
   cfg = config.my.services.mailserver;
 in {
-  imports = with inputs.self.nixosModules; [ inputs.simple-nixos-mailserver.nixosModule ];
+  imports = [ inputs.simple-nixos-mailserver.nixosModules.default ];
 
   options.my.services.mailserver = with lib; {
     enable = mkEnableOption "mailserver";

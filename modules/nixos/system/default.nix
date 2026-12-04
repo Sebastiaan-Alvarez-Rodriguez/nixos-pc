@@ -8,5 +8,6 @@
     ./podman
     ./polkit
     ./printing
+    ./stylix
   ];
 }

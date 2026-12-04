@@ -22,8 +22,8 @@ in {
 
   config = {
     home-manager = {
-      useGlobalPkgs = true; # seb NOTE: cannot have `nixpkgs.config` and/or `nixpkgs.overlays` while using `home-manager.useGlobalPkgs`
-      useUserPackages = true; # To decide whether to keep true or set false: https://discourse.nixos.org/t/home-manager-useuserpackages-useglobalpkgs-settings/34506/10
+      useGlobalPkgs = true; # keep this, do not use home-manager imports (use their nixos equivalent, see stylix for example)
+      useUserPackages = true;
       extraSpecialArgs = { inherit inputs; };
       backupFileExtension = "hm-bkp";
       overwriteBackup = true;

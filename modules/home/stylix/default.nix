@@ -1,11 +1,10 @@
 # Apply styles over many packages
+# REQUIRES you to enable the system-stylix config as well.
 # For all supported packages (and configuration options per package),
 # see the Reference > Modules here: https://nix-community.github.io/stylix/options/modules/alacritty.html 
 { config, lib, inputs, pkgs, ... }: let
   cfg = config.my.home.stylix;
 in {
-  imports = [ inputs.stylix.homeModules.stylix ];
-
   options.my.home.stylix = with lib; {
     enable = mkEnableOption "stylix";
     theme = mkOption {

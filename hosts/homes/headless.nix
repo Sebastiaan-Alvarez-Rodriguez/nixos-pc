@@ -3,7 +3,7 @@
   home.packages = with pkgs; [
     acpi
     amber # cmd search/replace
-    (aspellWithDicts (dicts: [dicts.en dicts.en-computers dicts.en-science]))
+    (aspellWithDicts (dicts: [dicts.en ]))
     bintools-unwrapped
     btop
     editorconfig-core-c

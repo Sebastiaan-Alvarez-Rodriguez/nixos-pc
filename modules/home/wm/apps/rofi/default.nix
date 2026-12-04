@@ -4,13 +4,8 @@ in {
   config = lib.mkIf cfg.enable {
     programs.rofi = {
       enable = true;
-      terminal = config.my.home.terminal.program; # null by default
-
-      # use regular 'rofi' package for xserver gm?
-      package = pkgs.rofi.override {
-        plugins = with pkgs; [ rofi-emoji rofi-calc ];
-      };
-      extraConfig = {
+      settings = {
+        terminal = config.my.home.terminal.program; # null by default
         modi = "drun,filebrowser,run,window,emoji,calc";
         separator-style = "dash";
         color-enabled = true;
@@ -24,6 +19,11 @@ in {
         drun-display-format = "{name}";
         window-format = "{w}{t}";
         sidebar-mode = true;
+      };
+
+      # use regular 'rofi' package for xserver gm?
+      package = pkgs.rofi.override {
+        plugins = with pkgs; [ rofi-emoji rofi-calc ];
       };
 
       theme = let

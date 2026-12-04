@@ -44,11 +44,7 @@ in {
     {
       nix = {
         package = pkgs.nix;
-        settings = {
-          experimental-features = [ "nix-command" "flakes" ];
-          # Trusted users are equivalent to root, and might as well allow wheel
-          # trusted-users = [ "root" "@wheel" ]; # seb: TODO remove if possible
-        };
+        settings.experimental-features = [ "nix-command" "flakes" ];
       };
     }
 

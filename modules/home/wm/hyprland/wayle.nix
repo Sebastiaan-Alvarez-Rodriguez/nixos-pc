@@ -24,7 +24,7 @@ in {
     services.wayle = { 
       enable = true;
       autoInstallDependencies = true;
-      settings = {
+      settings = lib.mkForce ({
         styling = {
           theme-provider = "wayle";
           palette = lib.mkIf config.my.home.stylix.enable { # stylix style integration
@@ -40,7 +40,7 @@ in {
             blue = config.lib.stylix.colors.withHashtag.base0D;
           };
         };
-      } // cfg.extra-config;
+      } // cfg.extra-config);
     };
 
     # this ensures Wayle waits until audio modules have started (otherwise it cannot find the audio devices and defaults to 'Dummy Device')

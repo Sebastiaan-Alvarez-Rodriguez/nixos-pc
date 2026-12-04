@@ -1,7 +1,6 @@
 # Default rdn (graphical) user configuration
 { inputs, config, lib, pkgs, ...}: {
   home.packages = with pkgs; [
-    adbfs-rootless
     chromium
     # droidcam
     galculator
