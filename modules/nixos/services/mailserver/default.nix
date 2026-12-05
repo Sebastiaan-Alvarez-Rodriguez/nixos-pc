@@ -1,4 +1,5 @@
 # A simple mailserver, based on https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/
+# See also stalwart (stalwart/default.nix) for a more advanced, integrated solution.
 { config, inputs, lib, pkgs, ... }: let
   cfg = config.my.services.mailserver;
 in {

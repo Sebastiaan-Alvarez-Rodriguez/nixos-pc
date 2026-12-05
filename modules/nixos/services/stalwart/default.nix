@@ -1,9 +1,24 @@
-# A more advanced mailserver, with calDAV, cardDAV and integrated RSVP support (so calendars, contacts, and replying yes/no/maybe to events)
+# An advanced mailserver, with calDAV, cardDAV and integrated RSVP support (so calendars, contacts, and replying yes/no/maybe to events)
+# See also simple-nixos-mailserver (mailserver/default.nix) for a simpler mailserver system.
+# Note: can use bulwark, and maybe also roundcube as webmail client
 { config, inputs, system, lib, pkgs, ... }: let
   cfg = config.my.services.stalwart;
 in {
   options.my.services.stalwart = with lib; {
     enable = mkEnableOption "stalwart mailserver";
+
+    package = mkOption {
+      type = types.package;
+      default = pkgs.stalwart_1;
+      description = "Package to use";
+    };
+
+    data-dir = mkOption {
+      type = types.str;
+      default = "/data/stalwart";
+      description = "Path to store internal data.";
+    };
+
     webserver = {
       enable = mkEnableOption "A web interface for stalwart mailserver";
       port = mkOption {
@@ -72,6 +87,8 @@ in {
     services.stalwart = (lib.mkMerge [
       {
         enable = true;
+        package = cfg.package;
+        dataDir = cfg.data-dir;
         stateVersion = cfg.state-version;
         credentials = {
           admin_pass = cfg.admin-password;
@@ -79,41 +96,99 @@ in {
         };
 
         settings = {
-          server = {
-            hostname = "${cfg.domain-prefix}.${config.networking.domain}";
-            listener.smtp = { bind = [ "[::]:25" ]; protocol = "smtp"; };
-            # enable port 465 for SMTP with TLS in wrapper-mode
-            listener.submissions = lib.optionalAttrs cfg.webserver.enable { bind = [ "[::]:465" ]; protocol = "smtp"; tls.implicit = true; };
-            # enable port 587 for SMTP with STARTTLS
-            listener.submission = lib.optionalAttrs cfg.webserver.enable { bind = [ "[::]:587" ]; protocol = "smtp"; };
-            listener.imaps = { bind = [ "[::]:993" ]; protocol = "imap"; tls.implicit = true; };
+          singletons = {
+            systemsettings = {
+              defaultHostname = "${cfg.domain-prefix}.${config.networking.domain}";
+              defaultDomainId = "#main-domain";
+              defaultCertificateId = "#main-cert";
+            };
+            # http.useXForwarded = true; # TODO: use?
+            # mtasts.mode = "enforce";
+          };
+          objects = let
+            reconcile = toggle: matchlist: attrs: { reconcile = toggle; match = if builtins.isString matchlist then [ matchlist ] else matchlist; objects = attrs; };
+            reconcile-match = matchlist: attrs: reconcile true matchlist attrs;
+            reconcile-no = matchlist: attrs: reconcile false matchlist attrs;
+            variant = type: value: { "@type" = type; } // value;
+          in {
+            # see objects to be defined at: https://stalw.art/docs/ref/
+            tracer = reconcile-match "type" { # todo: reconcile like that? or not needed? or what?
+              "journal" = { # journal output
+                type = lib.mkDefault "journal";
+                level = lib.mkDefault "info";
+                enable = lib.mkDefault true;
+              };
+            };
 
-            http = { # for Admin API, calDAV, cardDAV, JMAP etc.
+            domain = reconcile-match "name" {
+              "main-domain" = {
+                isEnabled = true;
+                name = "${cfg.domain-prefix}.${config.networking.domain}";
+                catchAllAddress = "mail@${config.networking.domain}";
+                reportAddressUri = "mailto:mail@${config.networking.domain}";
+                subAddressing = variant "Enabled" {};
+                dnsManagement = variant "Manual" {};
+                certificateManagement = variant "Manual" {};
+                dkimManagement = variant "Manual" {};
+              };
+            };
+
+            certificate = reconcile-match "certificate" {
+              "main-cert" = let
+                acmeDir = config.security.acme.certs."mijn.place".directory;
+              in {
+                certificate = variant "File" { filePath = "${acmeDir}/fullchain.pem"; };
+                privateKey = variant "File" { filePath = "${acmeDir}/key.pem"; };
+              };
+            };
+
+            http = { # definition for Admin API.
               bind = [ "127.0.0.1:${cfg.webserver.port}" ];
               protocol = "http";
             };
+
+            account = reconcile-no [ "name" "domainId" ] { # NOTE: this allows accounts from webUI to be not-deleted when this conf is activated.
+               "usr" = variant "User" { # TODO: take users from config. Set passwords in a good way.
+                 name = "usr";
+                 credentials = [ (variant "Password" { secret = "changeme"; }) ];
+                 domainId = "#main-domain";
+                 roles = variant "User" {};
+                 permissions = variant "Inherit" { };
+                 aliases = [];
+                 description = "a user example";
+                 # encryptionAtRest = ; # TODO: is this interesting? How are backups handled in this case?
+               };
+            }; # TODO specify accounts declaratively
+            calendar = {}; # TODO for calDAV,
+            # TODO something for cardDAV JMAP i.e. contacts: https://stalw.art/docs/collaboration/contact/
+
+            store."db" = { # storage definition for resource 'db'
+              type = "postgresql";
+              host = "/run/postgresql";
+              database = "stalwart";
+              user = "stalwart";
+            };
+            # directory."internal" = { # directory definition
+            #   type = lib.mkDefault "internal"; # local user management
+            #   store = lib.mkDefault "db"; # use db for keeping users, groups, permissions.
+            # };
+            storage = { data = "db"; blob = "db"; fts = "db"; lookup = "db"; directory = "internal"; };
+
+            server = {
+              listener.smtp = { bind = [ "[::]:25" ]; protocol = "smtp"; };
+              # enable port 465 for SMTP with TLS in wrapper-mode
+              listener.submissions = lib.optionalAttrs cfg.webserver.enable { bind = [ "[::]:465" ]; protocol = "smtp"; tls.implicit = true; };
+              # enable port 587 for SMTP with STARTTLS
+              listener.submission = lib.optionalAttrs cfg.webserver.enable { bind = [ "[::]:587" ]; protocol = "smtp"; };
+              listener.imaps = { bind = [ "[::]:993" ]; protocol = "imap"; tls.implicit = true; };
+
+            };
+            # note: This should not be required
+            # authentication.fallback-admin = {
+            #   user = "admin";
+            #   secret = "%{file:/run/credentials/stalwart.service/admin-pw}%";
+            # };
           };
-          certificate."mijn-place" = let
-            acmeDir = config.security.acme.certs."mijn.place".directory;
-          in {
-            # TODO: give read permisssion
-            # paths are just like with simple-nixos-mailserver: https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/-/blob/main/mail-server/common.nix?ref_type=heads#L26
-            cert = "%{file:${acmeDir}/fullchain.pem}%";
-            private-key = "%{file:${acmeDir}/key.pem}%";
-            default = true;
-          };
-          storage = { data = "postgresql"; blob = "postgresql"; fts = "postgresql"; lookup = "postgresql"; };
-          store."postgresql" = {
-            type = "postgresql";
-            host = "/run/postgresql";
-            database = "stalwart";
-            user = "stalwart";
-          };
-          # note: This should not be required
-          # authentication.fallback-admin = {
-          #   user = "admin";
-          #   secret = "%{file:/run/credentials/stalwart.service/admin-pw}%";
-          # };
         };
       }
       cfg.extraConfig
@@ -125,7 +200,7 @@ in {
 
     my.services.nginx.acme.extra-domains = lib.mkIf cfg.webserver.enable [ "${cfg.domain-prefix}.${config.networking.domain}" ];
     my.services.nginx.virtualHosts.${cfg.domain-prefix} = {
-      useACMEHost = "mijn.place";
+      useACMEHost = cfg.useACMEHost;
       extraConfig = { # Roundcube at /, CalDAV/JMAP endpoints go to Stalwart
         locations."~ ^/(\\.well-known/(caldav|carddav|jmap)|dav|jmap|api)" = {
           proxyPass = "http://127.0.0.1:${cfg.webserver.port}";

@@ -9,7 +9,6 @@
     ./gpg
     ./gm
     ./gtk
-    ./mail
     ./mpv
     ./nix-index
     ./nm-applet

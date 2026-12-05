@@ -39,22 +39,20 @@ in {
     services = {
       avahi = {
         enable = true;
-        # nssmdns = true;
-        publish.enable = true; # otherwise services cannot publish themselves
-        publish.userServices = true;
-
-        hostName = cfg.host;
-        domainName = cfg.domain;
-        # hostName = config.my.hardware.networking.domain;
-        # domainName = config.my.hardware.networking.domain;
-        allowInterfaces = cfg.allow-interfaces;
-        denyInterfaces = cfg.deny-interfaces;
         extraServiceFiles = cfg.extra-service-files;
         openFirewall = true; # NOTE: this opens 5353 udp. Ensure no WAN traffic can enter here.
+        # nssmdns = true;
+        settings = {
+          publish.enable = true; # otherwise services cannot publish themselves
+          publish.userServices = true;
+
+          server.hostName = cfg.host;
+          server.domainName = cfg.domain;
+          server.allow-interfaces = cfg.allow-interfaces;
+          server.deny-interfaces = cfg.deny-interfaces;
+        };
       };
       dbus.enable = true; # for configuring new services through dbus
-      # seb NOTE: dbus does not appear happy: https://github.com/eworm-de/pacredir/issues/1#issuecomment-1085017998
-      # I could manually create a service config for snapserver and provide it here?
     };
   };
 }

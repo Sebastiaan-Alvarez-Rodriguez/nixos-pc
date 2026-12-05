@@ -26,9 +26,7 @@ in {
 
     systemd.tmpfiles.rules = [ # ensure directory exists
       "d ${config.services.ollama.home} 0755 ${config.systemd.services.ollama.serviceConfig.User} ${config.systemd.services.ollama.serviceConfig.Group} -"
-      "d ${config.services.ollama.models} 0755 ${config.systemd.services.ollama.serviceConfig.User} ${config.systemd.services.ollama.serviceConfig.Group} -"
+      "d ${config.services.ollama.modelsDir} 0755 ${config.systemd.services.ollama.serviceConfig.User} ${config.systemd.services.ollama.serviceConfig.Group} -"
     ];
-
   };
-  
 }
