@@ -23,36 +23,31 @@
   };
 
   my.system = { # contains common system packages and settings shared between hosts.
-    home.users."rdn" = { config, ... }: {
-      imports = [
-        "${inputs.self}/modules/home" # generic home module so we have access to all my.home.... options.
-        "${inputs.self}/hosts/homes/rdn@xenon" # specific home module of a user, e.g. hosts/homes/user@host.
-      ];
-      my.home = {
-        bat.enable = true;
-        editor = {
-          helix = true;
-          editor-name = "hx";
-        };
-        nix = {
-          enable = true;
-          inputs.link = true;
-          inputs.addToRegistry = true;
-          inputs.addToNixPath = true;
-          inputs.overrideNixpkgs = true;
-        };
-      };
-    };
-    home.users."mrs" = { config, ... }: {
-      imports = [
-        "${inputs.self}/modules/home" # generic home module so we have access to all my.home.... options.
-        "${inputs.self}/hosts/homes/mrs@xenon" # specific home module of a user, e.g. hosts/homes/user@host.
-      ];
-    };
     packages = {
       enable = true;
       allowUnfree = true;
     };
+    stylix.enable = true;
+  };
+
+  my.system.home.users."rdn" = { config, ... }: {
+    imports = [
+      "${inputs.self}/modules/home" # generic home module so we have access to all my.home.... options.
+      "${inputs.self}/hosts/homes/rdn@xenon" # specific home module of a user, e.g. hosts/homes/user@host.
+    ];
+    my.home = {
+      bat.enable = true;
+      editor = {
+        helix = true;
+        editor-name = "hx";
+      };
+    };
+  };
+  my.system.home.users."mrs" = { config, ... }: {
+    imports = [
+      "${inputs.self}/modules/home" # generic home module so we have access to all my.home.... options.
+      "${inputs.self}/hosts/homes/mrs@xenon" # specific home module of a user, e.g. hosts/homes/user@host.
+    ];
   };
 
   my.services = {
@@ -88,6 +83,7 @@
     ssh-server.enable = true;
     mailserver = {
       enable = true;
+      enable-DNSSEC-validator = true; # can be removed if running my own DNS service with resolver capabilities.
       webserver.enable = true;
 
       domain-prefix = "mail";
@@ -101,7 +97,7 @@
       extraConfig = let sendOnlyRejectMessage = "This account cannot receive emails. Please mail to mail@mijn.place."; in {
         # A list of all login accounts. To create a password hash, use
         # nix run nixpkgs.apacheHttpd -c htpasswd -nbB "" "super secret password" | cut -d: -f2
-        loginAccounts = {
+        accounts = {
           "sebastiaan@mijn.place" = {
             aliasesRegexp = [ "/^sebastiaan-.*@mijn.place$/" ]; # allows to reply using any matched address. NOTE: use PCRE regex. Start and end with `/` character. Make a full match.
             hashedPasswordFile = config.age.secrets."xenon/mail/sebastiaan".path;

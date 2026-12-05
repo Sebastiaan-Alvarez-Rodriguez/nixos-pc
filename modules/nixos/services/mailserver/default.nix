@@ -7,6 +7,7 @@ in {
 
   options.my.services.mailserver = with lib; {
     enable = mkEnableOption "mailserver";
+    enable-DNSSEC-validator = mkEnableOption "Enables default DNSSEC validator. This is required to prevent man-in-the-middle attacks. Doesn't need to be enabled if you already have a DNSSEC-validating resolver. If unsure whether to enable this option, just disable it and build.";
     webserver = {
       enable = mkEnableOption "A web interface for the mailserver";
     };
@@ -69,8 +70,8 @@ in {
         enable = true;
         fqdn = "${cfg.domain-prefix}.${config.networking.domain}";
         domains = cfg.domains;
-        enableSubmission = true; # enable port 587 for SMTP with STARTTLS
-        enableSubmissionSsl = true; # enable port 465 for SMTP with TLS in wrapper-mode
+        listeners.submission.enable = true; # enable port 587 for SMTP with STARTTLS
+        listeners.submissions.enable = true; # enable port 465 for SMTP with TLS in wrapper-mode
 
         # Requires certificate files to exist! Currently provided by acme service in global config.
         x509.useACMEHost = cfg.useACMEHost;
@@ -81,6 +82,8 @@ in {
       }
       cfg.extraConfig
     ]);
+
+    services.unbound.enable = cfg.enable-DNSSEC-validator;
 
     services.fail2ban.jails = {
       "postfix-extra" = {

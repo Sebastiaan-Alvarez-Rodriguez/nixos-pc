@@ -86,6 +86,7 @@ in {
     ];
     services.stalwart = (lib.mkMerge [
       {
+        # guidance available at: https://wiki.nixos.org/wiki/Stalwart
         enable = true;
         package = cfg.package;
         dataDir = cfg.data-dir;
