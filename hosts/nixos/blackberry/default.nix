@@ -9,13 +9,6 @@
 
   my.system = { # contains common system packages and settings shared between hosts.
     home.users = [ "rdn" ];
-    nix = {
-      enable = true;
-      inputs.link = true;
-      inputs.addToRegistry = true;
-      inputs.addToNixPath = true;
-      inputs.overrideNixpkgs = true;
-    };
     packages = {
       enable = true;
       allowUnfree = true;
@@ -35,14 +28,6 @@
       package = pkgs.helix;
       path = "${pkgs.helix}/bin/hx";
     };
-    nix = {
-      enable = true;
-      inputs.link = true;
-      inputs.addToRegistry = true;
-      inputs.addToNixPath = true;
-      inputs.overrideNixpkgs = true;
-    };
-
     packages = {
       enable = true;
       allowUnfree = true;

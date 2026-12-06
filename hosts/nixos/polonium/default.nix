@@ -9,33 +9,26 @@
     storageMode = "local";
     localStorageDir = ../../../secrets/rekey/${config.my.hardware.networking.hostname};
   };
-  my.system.boot = {
-    enable = true;
-    tmp.clean = true;
-    kind = "systemd";
-    extraConfig = {
-      # initrd.secrets = { "/crypto_keyfile.bin" = null; }; # Setup keyfile seb NOTE: what is that?
-      kernelModules = [ "v4l2loopback" ];
-      extraModulePackages = [ config.boot.kernelPackages.v4l2loopback.out ];
-      extraModprobeConfig = ''
-        options v4l2loopback exclusive_caps=1 card_label="Virtual Camera"
-      '';
-    };
-  };
-
   my.system = { # contains common system packages and settings shared between hosts.
-    nix = {
+    boot = {
       enable = true;
-      inputs.link = true;
-      inputs.addToRegistry = true;
-      inputs.addToNixPath = true;
-      inputs.overrideNixpkgs = true;
+      tmp.clean = true;
+      kind = "systemd";
+      extraConfig = {
+        # initrd.secrets = { "/crypto_keyfile.bin" = null; }; # Setup keyfile seb NOTE: what is that?
+        kernelModules = [ "v4l2loopback" ];
+        extraModulePackages = [ config.boot.kernelPackages.v4l2loopback.out ];
+        extraModprobeConfig = ''
+          options v4l2loopback exclusive_caps=1 card_label="Virtual Camera"
+        '';
+      };
     };
     packages = {
       enable = true;
       allowUnfree = true;
       default-pkgs = with pkgs; [ curl micro vim wget ];
     };
+    stylix.enable = true;
   };
 
   my.programs = {
@@ -89,13 +82,6 @@
       gpg = {
         enable = false; # seb: TODO figure out how to not be annoyed
         pinentry = pkgs.pinentry-gtk2; # Use a small popup to enter passwords
-      };
-      nix = {
-        enable = true;
-        inputs.link = true;
-        inputs.addToRegistry = true;
-        inputs.addToNixPath = true;
-        inputs.overrideNixpkgs = true;
       };
 
       # mpv.enable = true; # Minimal video player

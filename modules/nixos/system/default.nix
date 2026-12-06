@@ -3,7 +3,6 @@
   imports = [
     ./boot
     ./docker
-    ./nix
     ./packages
     ./podman
     ./polkit

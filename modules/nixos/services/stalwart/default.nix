@@ -3,6 +3,54 @@
 # Note: can use bulwark, and maybe also roundcube as webmail client
 { config, inputs, system, lib, pkgs, ... }: let
   cfg = config.my.services.stalwart;
+
+  variant = type: value: { "@type" = type; } // value;
+
+  mailOption = with lib; types.submodule({ name, ... }: {
+    options = {
+      name = mkOption {
+        type = str;
+        description = "email name (part before @-sign)";
+        default = name;
+      };
+      description = mkOption {
+        type = types.str;
+        default = "";
+        description = "optional description of email";
+      };
+    };
+  });
+
+  userOption = with lib; types.submodule({ name, ... }: {
+    options = {
+      name = mkOption {
+        type = types.str;
+        description = "name of user, also used as their primary email name (part before @-sign)";
+        default = name;
+      };
+      credentials = mkOption {
+        type = with types; listOf str;
+        description = "stalwart user credentials (must be a path) ";
+      };
+      role = mkOption {
+        type = types.enum [ "user" "admin" ];
+        default = "user";
+        description = "allowed roles";
+      };
+      aliases = mkOption {
+        type = with types; attrsOf mailOption;
+        default = {};
+        description = "alternative aliases for this mail-address";
+      };
+      description = mkOption {
+        type = types.str;
+        default = "";
+        description = "optional description of account";
+      };
+
+      send-only = mkEnableOption "if set, account can only send email (not receive it)";
+    };
+  });
 in {
   options.my.services.stalwart = with lib; {
     enable = mkEnableOption "stalwart mailserver";
@@ -34,15 +82,28 @@ in {
       example = "mail";
     };
 
-    # TODO: verify how to create passwords 
-    admin-password = mkOption {
-      type = types.str;
-      description = "Path to htpasswd file with admin password. The contents must look like 'user:pass'. Use `htpasswd -nB <user>` to create.";
+    users = mkOption {
+      type = with types; attrsOf userOption;
+      description = "user definitions";
+      example = lib.literalExpression ''
+        {
+          "user1" = {
+            role = "admin";
+            description = "A priviledged administrator";
+          };
+        }
+      '';
     };
-    dkim-key = mkOption {
-      type = types.str;
-      description = "Path to htpasswd file with dkim key. The contents must look like 'key'. Use `htpasswd -nB <user>` to create.";
-    };
+    # # TODO: verify how to create passwords 
+    # admin-password = mkOption {
+    #   type = types.str;
+    #   description = "Path to htpasswd file with admin password. The contents must look like 'user:pass'. Use `htpasswd -nB <user>` to create.";
+    # };
+
+    # dkim-key = mkOption { # TODO: pass dkim-keys as nix-secrets for reversible build?
+    #   type = types.str;
+    #   description = "Path to htpasswd file with dkim key. The contents must look like 'key'. Use `htpasswd -nB <user>` to create.";
+    # };
 
     useACMEHost = mkOption {
       type = types.str;
@@ -58,9 +119,9 @@ in {
     };
 
     state-version = mkOption {
-      type = types.int;
+      type = types.str;
       description = "Stateversion of mailserver. See also: https://nixos-mailserver.readthedocs.io/en/latest/migrations.html";
-      example = 1;
+      example = "26.11";
     };
 
     backup-routes = mkOption {
@@ -83,6 +144,10 @@ in {
         assertion = cfg.webserver.enable -> builtins.elem 465 config.networking.firewall.allowedTCPPorts;
         message = "Open port `465` in your firewall to allow mail submissions to the mailserver with implicit TLS";
       }
+      {
+        assertion = builtins.length (builtins.attrNames (lib.filterAttrs (k: v: v.send-only && v.role != "user") cfg.users)) == 0;
+        message = "send-only accounts can only be users, not admins. Found admin + send-only accounts: " + builtins.toString (builtins.attrNames (lib.filterAttrs (k: v: v.send-only && v.role != "user") cfg.users));
+      }
     ];
     services.stalwart = (lib.mkMerge [
       {
@@ -91,10 +156,10 @@ in {
         package = cfg.package;
         dataDir = cfg.data-dir;
         stateVersion = cfg.state-version;
-        credentials = {
-          admin_pass = cfg.admin-password;
-          dkim_key = cfg.dkim-key;
-        };
+        # credentials = {
+        #   admin_pass = cfg.admin-password;
+        #   dkim_key = cfg.dkim-key;
+        # };
 
         settings = {
           singletons = {
@@ -103,6 +168,9 @@ in {
               defaultDomainId = "#main-domain";
               defaultCertificateId = "#main-cert";
             };
+            calendar = { # no need for per-user calendar config. It is automatically created. Here we put global calendar settings.
+              defaultDisplayName = "calendar";
+            };
             # http.useXForwarded = true; # TODO: use?
             # mtasts.mode = "enforce";
           };
@@ -110,8 +178,17 @@ in {
             reconcile = toggle: matchlist: attrs: { reconcile = toggle; match = if builtins.isString matchlist then [ matchlist ] else matchlist; objects = attrs; };
             reconcile-match = matchlist: attrs: reconcile true matchlist attrs;
             reconcile-no = matchlist: attrs: reconcile false matchlist attrs;
-            variant = type: value: { "@type" = type; } // value;
           in {
+            role = {
+              "send-only" = {
+                description = "For accounts that should only be able to send email, not receive it.";
+                enabledPermissions = {
+                  authenticate = true;
+                  emailSend = true;
+                };
+                disabledPermissions.emailReceive = true; # explicit deny receiving email
+              };
+            };
             # see objects to be defined at: https://stalw.art/docs/ref/
             tracer = reconcile-match "type" { # todo: reconcile like that? or not needed? or what?
               "journal" = { # journal output
@@ -143,26 +220,40 @@ in {
               };
             };
 
-            http = { # definition for Admin API.
-              bind = [ "127.0.0.1:${cfg.webserver.port}" ];
+            http = lib.mkIf cfg.webserver.enable { # definition for Admin API.
+              bind = [ "127.0.0.1:${builtins.toString cfg.webserver.port}" ];
               protocol = "http";
             };
 
-            account = reconcile-no [ "name" "domainId" ] { # NOTE: this allows accounts from webUI to be not-deleted when this conf is activated.
-               "usr" = variant "User" { # TODO: take users from config. Set passwords in a good way.
-                 name = "usr";
-                 credentials = [ (variant "Password" { secret = "changeme"; }) ];
-                 domainId = "#main-domain";
-                 roles = variant "User" {};
-                 permissions = variant "Inherit" { };
-                 aliases = [];
-                 description = "a user example";
-                 # encryptionAtRest = ; # TODO: is this interesting? How are backups handled in this case?
-               };
-            }; # TODO specify accounts declaratively
-            calendar = {}; # TODO for calDAV,
+            account = let
+              mkMail = domainId: name: { ... } @ args: {
+                enable = true;
+                name = args.name;
+                description = args.description;
+                domainId = args.domainId;
+              };
+              mkUser = name: { ... } @ args: variant "User" rec {
+                name = args.name;
+                credentials = builtins.map (item: (variant "Password" { secret = "%{file:${item}}%"; })) args.credentials;
+                domainId = "#main-domain";
+                roles = if args.send-only then variant "Custom" { roleIds = { "#send-only" = true; }; } else variant args.role {}; # TODO: may need a first capital letter, e.g. "User" instead of "user"
+                permissions = variant "Inherit" { };
+                aliases = lib.mapAttrsToList (mkMail domainId) args.aliases;
+                description = args.description;
+                # encryptionAtRest = ; # TODO: is this interesting? How are backups handled in this case?
+              };
+            in reconcile-no [ "name" "domainId" ] (lib.mapAttrs mkUser cfg.users);
+            # NOTE: this allows accounts from webUI to be not-deleted when this conf is activated.
+
             # TODO something for cardDAV JMAP i.e. contacts: https://stalw.art/docs/collaboration/contact/
 
+            # datastore = { # storage definition for resource 'db'
+            #   (variant "postgresql" {
+            #     host = "/run/postgresql";
+            #     database = "stalwart";
+            #     authUsername = "stalwart";
+            #   })
+            # };
             store."db" = { # storage definition for resource 'db'
               type = "postgresql";
               host = "/run/postgresql";
@@ -201,10 +292,12 @@ in {
 
     my.services.nginx.acme.extra-domains = lib.mkIf cfg.webserver.enable [ "${cfg.domain-prefix}.${config.networking.domain}" ];
     my.services.nginx.virtualHosts.${cfg.domain-prefix} = {
+      port = cfg.webserver.port;
       useACMEHost = cfg.useACMEHost;
       extraConfig = { # Roundcube at /, CalDAV/JMAP endpoints go to Stalwart
+        # TODO: minimal chance below will actually work
         locations."~ ^/(\\.well-known/(caldav|carddav|jmap)|dav|jmap|api)" = {
-          proxyPass = "http://127.0.0.1:${cfg.webserver.port}";
+          proxyPass = "http://127.0.0.1:${builtins.toString cfg.webserver.port}";
         };
       };
     };

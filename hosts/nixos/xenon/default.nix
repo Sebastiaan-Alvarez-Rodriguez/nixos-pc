@@ -81,60 +81,101 @@
     # wireguard.enable = true; # seb: TODO uncomment after handling wireguard config.
     fail2ban.enable = true;
     ssh-server.enable = true;
-    mailserver = {
+    stalwart = {
       enable = true;
-      enable-DNSSEC-validator = true; # can be removed if running my own DNS service with resolver capabilities.
       webserver.enable = true;
-
       domain-prefix = "mail";
-      domains = [ "mijn.place" ];
-
-      # certificateFile = "/var/lib/acme/mijn.place/fullchain.pem";
-      # keyFile = "/var/lib/acme/mijn.place/key.pem";
       useACMEHost = "mijn.place";
 
-      state-version = 3;
-      extraConfig = let sendOnlyRejectMessage = "This account cannot receive emails. Please mail to mail@mijn.place."; in {
-        # A list of all login accounts. To create a password hash, use
-        # nix run nixpkgs.apacheHttpd -c htpasswd -nbB "" "super secret password" | cut -d: -f2
-        accounts = {
-          "sebastiaan@mijn.place" = {
-            aliasesRegexp = [ "/^sebastiaan-.*@mijn.place$/" ]; # allows to reply using any matched address. NOTE: use PCRE regex. Start and end with `/` character. Make a full match.
-            hashedPasswordFile = config.age.secrets."xenon/mail/sebastiaan".path;
-          };
-          "mariska@mijn.place" = {
-            aliasesRegexp = [ "/^mariska-.*@mijn.place$/" ];
-            hashedPasswordFile = config.age.secrets."xenon/mail/mariska".path;
-          };
-          "mail@mijn.place" = {
-            catchAll = [ "mijn.place" ]; # a sink for all otherwise unmatched emails by (in order): existing mailboxes; (virtual) aliases;
-            aliasesRegexp = [ "/^(?!sebastiaan)(?!mariska).+@mijn.place$/" ];
-            hashedPasswordFile = "/data/mail/mailserver.pwd";
-          };
-          "vaultwarden@mijn.place" = {
-            sendOnly = true;
-            inherit sendOnlyRejectMessage;
-            hashedPasswordFile = config.age.secrets."xenon/mail/vaultwarden".path;
-          };
-          "vikunja@mijn.place" = {
-            sendOnly = true;
-            inherit sendOnlyRejectMessage;
-            hashedPasswordFile = config.age.secrets."xenon/mail/vikunja".path;
-          };
-          "noreply@mijn.place" = {
-            sendOnly = true;
-            inherit sendOnlyRejectMessage;
-            hashedPasswordFile = config.age.secrets."xenon/mail/noreply".path;
-          };
+      users = {
+        "sebastiaan" = {
+          role = "admin";
+          credentials = [ config.age.secrets."xenon/mail/sebastiaan".path ];
         };
-
-        rejectRecipients = [ "odido@mijn.place" ]; # add owned mailadresses (e.g. 'test@me.com') to block all mails sent to them. 
-        # Useful when you have a catchAll-account AND you provided a company a catchAll address like companyname@me.com AND you want to block the company sending more mails landing in your catchAll.
-        rejectSender = []; # add mailaddresses (e.g. 'test@malicious.com', or even '@malicious.com') which may never send mails here.
+        "mariska" = {
+          role = "admin";
+          credentials = [ config.age.secrets."xenon/mail/mariska".path ];
+        };
+        "mail" = {
+          role = "admin";
+          # TODO: Set credentials for mail account declaratively
+        };
+        "vaultwarden" = {
+          role = "user";
+          send-only = true;
+          credentials = [ config.age.secrets."xenon/mail/vaultwarden".path ];
+        };
+        "vikunja" = {
+          role = "user";
+          send-only = true;
+          credentials = [ config.age.secrets."xenon/mail/vikunja".path ];
+        };
+        "noreply" = {
+          role = "user";
+          send-only = true;
+          credentials = [ config.age.secrets."xenon/mail/noreply".path ];
+        };
       };
 
+      data-dir = "/data/stalwart";
+
+      state-version = "26.11";
       backup-routes = [ "helium" ];
     };
+    # mailserver = {
+    #   enable = true;
+    #   enable-DNSSEC-validator = true; # can be removed if running my own DNS service with resolver capabilities.
+    #   webserver.enable = true;
+
+    #   domain-prefix = "mail";
+    #   domains = [ "mijn.place" ];
+
+    #   # certificateFile = "/var/lib/acme/mijn.place/fullchain.pem";
+    #   # keyFile = "/var/lib/acme/mijn.place/key.pem";
+    #   useACMEHost = "mijn.place";
+
+    #   state-version = 3;
+    #   extraConfig = let sendOnlyRejectMessage = "This account cannot receive emails. Please mail to mail@mijn.place."; in {
+    #     # A list of all login accounts. To create a password hash, use
+    #     # nix run nixpkgs.apacheHttpd -c htpasswd -nbB "" "super secret password" | cut -d: -f2
+    #     accounts = {
+    #       "sebastiaan@mijn.place" = {
+    #         aliasesRegexp = [ "/^sebastiaan-.*@mijn.place$/" ]; # allows to reply using any matched address. NOTE: use PCRE regex. Start and end with `/` character. Make a full match.
+    #         hashedPasswordFile = config.age.secrets."xenon/mail/sebastiaan".path;
+    #       };
+    #       "mariska@mijn.place" = {
+    #         aliasesRegexp = [ "/^mariska-.*@mijn.place$/" ];
+    #         hashedPasswordFile = config.age.secrets."xenon/mail/mariska".path;
+    #       };
+    #       "mail@mijn.place" = {
+    #         catchAll = [ "mijn.place" ]; # a sink for all otherwise unmatched emails by (in order): existing mailboxes; (virtual) aliases;
+    #         aliasesRegexp = [ "/^(?!sebastiaan)(?!mariska).+@mijn.place$/" ];
+    #         hashedPasswordFile = "/data/mail/mailserver.pwd";
+    #       };
+    #       "vaultwarden@mijn.place" = {
+    #         sendOnly = true;
+    #         inherit sendOnlyRejectMessage;
+    #         hashedPasswordFile = config.age.secrets."xenon/mail/vaultwarden".path;
+    #       };
+    #       "vikunja@mijn.place" = {
+    #         sendOnly = true;
+    #         inherit sendOnlyRejectMessage;
+    #         hashedPasswordFile = config.age.secrets."xenon/mail/vikunja".path;
+    #       };
+    #       "noreply@mijn.place" = {
+    #         sendOnly = true;
+    #         inherit sendOnlyRejectMessage;
+    #         hashedPasswordFile = config.age.secrets."xenon/mail/noreply".path;
+    #       };
+    #     };
+
+    #     rejectRecipients = [ "odido@mijn.place" ]; # add owned mailadresses (e.g. 'test@me.com') to block all mails sent to them. 
+    #     # Useful when you have a catchAll-account AND you provided a company a catchAll address like companyname@me.com AND you want to block the company sending more mails landing in your catchAll.
+    #     rejectSender = []; # add mailaddresses (e.g. 'test@malicious.com', or even '@malicious.com') which may never send mails here.
+    #   };
+
+    #   backup-routes = [ "helium" ];
+    # };
     nginx.streams = {
       "466" = { # redirect to port 25 for smtp
         destination = "127.0.0.1:25";
