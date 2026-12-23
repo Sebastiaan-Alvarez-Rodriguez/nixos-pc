@@ -27,7 +27,9 @@
   };
   my.hardware.graphics.amd = {
     enable = true;
-    enable-kernelmodule = false;
+    enable-kernelmodule = true;
+    enable-opencl = true;
+    enable-rocm = true;
     enable-vaapi = false;
   };
   my.hardware.networking = {

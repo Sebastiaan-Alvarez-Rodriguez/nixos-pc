@@ -1,5 +1,10 @@
 # Default rdn (graphical) user configuration
-{ inputs, config, lib, pkgs, ...}: {
+{ inputs, config, lib, pkgs, ...}: let
+  # pkgs-unstable = import inputs.nixpkgs-unstable {
+  #   system = pkgs.stdenv.hostPlatform.system;
+  #   config.allowUnfree = true;
+  # };
+in {
   home.packages = with pkgs; [
     chromium
     # droidcam
@@ -18,6 +23,8 @@
     signal-desktop
     # teams-for-linux
     teamspeak6-client
+    # pkgs-unstable.teamspeak6-client
+
     tor-browser
     vlc
   ];

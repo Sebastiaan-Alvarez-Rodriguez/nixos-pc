@@ -33,6 +33,10 @@
     stylix.enable = true;
   };
 
+  my.programs.comfyui = {
+    enable = true;
+    gpu-type = "amd";
+  };
   my.programs.steam = {
     enable = true;
     enable-proton-ge = true;

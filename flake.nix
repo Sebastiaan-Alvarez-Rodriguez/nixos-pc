@@ -11,6 +11,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    comfyui-nix.url = "github:utensils/comfyui-nix";
+    # do not set input.nixpkgs.follows here, so it will match the cache's build.
+
     flake-parts = { # util to separate a regular flake definition in multiple sections cleanly
       url = "github:hercules-ci/flake-parts/main";
       inputs.nixpkgs-lib.follows = "nixpkgs";
@@ -21,8 +24,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # hyprland
     hyprland.url = "github:hyprwm/Hyprland";
+    # do not set input.nixpkgs.follows here, so it will match the cache's build.
 
     nixpkgs.url = "nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "nixpkgs/nixos-unstable";

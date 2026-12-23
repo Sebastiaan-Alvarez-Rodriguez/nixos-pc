@@ -5,8 +5,9 @@ in {
     amd = {
       enable = mkEnableOption "graphics configuration";
       enable-kernelmodule = mkEnableOption "Kernel driver module (use when low resolution encountered during early boot)";
-      enable-vaapi = mkEnableOption "Enable vaapi driver (needed for video hardware accelleration)";
-      enable-rocm = mkEnableOption "Enable rocm/openCL";
+      enable-opencl = mkEnableOption "Enable opencl";
+      enable-rocm = mkEnableOption "Enable rocm";
+      enable-vaapi = mkEnableOption "Enable vaapi driver (used for some video hardware acceleration)";
     };
 
     intel = {
@@ -77,7 +78,11 @@ in {
 
     # AMD GPU
     (lib.mkIf cfg.amd.enable {
+      boot.initrd.kernelModules = lib.optional cfg.amd.enable-kernelmodule "amdgpu";
       hardware.amdgpu.initrd.enable = cfg.amd.enable-kernelmodule; # sets boot.initrd.kernelModules = [ "amdgpu" ]
+
+      hardware.amdgpu.opencl.enable = cfg.amd.enable-opencl;
+
       environment.variables = lib.mkIf cfg.amd.enable-vaapi {
         VDPAU_DRIVER = "va_gl";
       };
@@ -88,7 +93,15 @@ in {
         enable32Bit = true;
         # package32 = pkgs.pkgsi686Linux.mesa;
 
-        extraPackages = (lib.optionals cfg.amd.enable-rocm [ rocmPackages.clr rocmPackages.clr.icd ]) ++ lib.optionals cfg.amd.enable-vaapi [libva-vdpau-driver libvdpau-va-gl]; # first part adds rocm-openCL
+        extraPackages = (lib.optionals cfg.amd.enable-rocm [
+          rocmPackages.clr
+          rocmPackages.clr.icd
+          rocmPackages.rocminfo
+          rocmPackages.rocm-smi
+          # rocmPackages.hipblas # TODO remove?
+          # rocmPackages.rocblas # TODO remove?
+          # rocmPackages.miopen # TODO remove?
+         ]) ++ lib.optionals cfg.amd.enable-vaapi [libva-vdpau-driver libvdpau-va-gl]; # first part adds rocm-openCL
         # extraPackages32 = [ ];
       };
     })

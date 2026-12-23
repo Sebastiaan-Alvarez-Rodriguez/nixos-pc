@@ -50,7 +50,7 @@
       "KC_V",
       "KC_B",
       "KC_MUTE",
-      "KC_X",
+      "KC_PSCR",
       "KC_N",
       "KC_M",
       "KC_COMM",
@@ -193,11 +193,5 @@
       "KC_TRNS"
     ]
   ],
-  "author": "",
-  "encoder_map": [
-    [
-      ["KC_MS_WH_L", "KC_MS_WH_R"],
-      ["KC_MS_WH_D", "KC_MS_WH_U"]
-    ]
-  ]
+  "author": ""
 }

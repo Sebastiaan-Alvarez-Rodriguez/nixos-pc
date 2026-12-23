@@ -2,7 +2,7 @@
 There are many Custom keyboards out there. I recently got a `josefadamcik/sofle v2` split keyboard, and better write down what I did for future reference.
 
 ## setup
-1. install `qmk` (a commandline utility)
+1. install `qmk` (a commandline utility) and `dos2unix`
 2. run `qmk setup` (answer `Y` when asked to clone some git repo)
 
 ## flash config

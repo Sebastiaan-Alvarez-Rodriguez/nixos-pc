@@ -41,7 +41,7 @@ in {
   config = lib.mkIf cfg.enable {
     services.home-assistant = lib.mkIf cfg.ui.enable {
       config."template" = [{
-        "binary_sensor" = [{ # sensor that tells whether visonic alarm is ready to arm
+        "binary_sensor" = [{ # sensor that tells whether visonic alarm is ready to arm (note: readiness goes to false on e.g. a door contact opening, low battery, tamper, memory alarm, etc).
           name = "Visonic Alarm ready";
           unique_id = "visonic_alarm_ready";
           state = "{{ is_state_attr('alarm_control_panel.visonic_alarm', 'ready', true) }}";

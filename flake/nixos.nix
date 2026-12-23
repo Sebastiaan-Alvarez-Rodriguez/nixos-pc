@@ -5,11 +5,7 @@
       nixpkgs.overlays = (lib.attrValues self.overlays) ++ [ inputs.nur.overlays.default ];
       nix.settings = {
         trusted-users = [ "@wheel" ]; # Required for accepting remote builds
-
-        ## Required for hyprland so that it does not build all dependencies (e.g. ffmpeg) every time
-        # substituters = [ "https://hyprland.cachix.org" ]; # seb TODO hyprland hunt
-        # trusted-substituters = ["https://hyprland.cachix.org"];
-        # trusted-public-keys = [ "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=" ]; # Required for hyprland cachix
+        experimental-features = [ "nix-command" "flakes" ]; # stop asking me about experimental features, it has been stable for years
       };
     }
     {
