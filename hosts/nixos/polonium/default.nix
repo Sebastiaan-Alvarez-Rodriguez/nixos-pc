@@ -189,7 +189,7 @@
     users.rdn = {
       isNormalUser = true;
       description = "rdn";
-      extraGroups = groupsIfExist [ "syncthing" "adbusers" "audio" "docker" "media" "networkmanager" "plugdev" "podman" "video" "wheel" ];
+      extraGroups = groupsIfExist [ "adbusers" "audio" "docker" "media" "networkmanager" "plugdev" "podman" "dialout" "video" "wheel" ];
       shell = pkgs.fish;
     };
   };
