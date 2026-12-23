@@ -114,6 +114,7 @@
           enable = true;
           await-pipewire = true;
           extra-config = {
+            styling.scale = 0.7; # general.scale lower so dropdowns will fit
             bar = {
               scale = 0.7; # https://github.com/wayle-rs/wayle/issues/242
               background-opacity = 0;
