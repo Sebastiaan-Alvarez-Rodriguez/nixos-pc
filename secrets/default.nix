@@ -39,6 +39,7 @@ in {
         "helium/headscale/cookie.age" = { owner = "headscale"; };
         "helium/monitoring/password.age" = { owner = "grafana"; };
         "helium/monitoring/secret-key.age" = { owner = "grafana"; };
+        "helium/music-assistant/music-assistant-spotify.age" = {};
         "helium/nginx/auth-key.age" = {};
         "helium/nginx/rdn-totp.age" = {};
         "helium/nginx/rdn-pass.age" = {};

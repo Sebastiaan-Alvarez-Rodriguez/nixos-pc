@@ -34,6 +34,11 @@ in {
       description = "package to use";
     };
 
+    secret-file = mkOption {
+      type = types.str;
+      description = "path to secret-file containing MASS_APP_VAR_SPOTIFY_CLIENT_ID=\"secret here\"";
+    };
+
     ports = {
       webui-mass = mkOption {
         type = types.port;
@@ -92,6 +97,10 @@ in {
     };
     services.home-assistant.extraComponents = [ "music_assistant" ];
 
+    systemd.services.music-assistant.serviceConfig = {
+      EnvironmentFile = cfg.secret-file;
+    };
+
     # send advertisements for music-assistant port.
     my.services.avahi.extra-service-files = {
       snapcast = ''
@@ -131,6 +140,10 @@ in {
       port = cfg.ports.webui-mass;
       local-only = true;
       extraConfig.locations."/".proxyWebsockets = true;
+      extraConfig.locations."/callback".proxyPass = let # hopefully connect callbacks to MA callback listener port.
+        ma-port-used-for-callbacks = 8095;
+      in "http://127.0.0.1:${toString ma-port-used-for-callbacks}";
+
     };
     my.services.nginx.virtualHosts.snapserver = {
       port = cfg.ports.webui-snapserver;

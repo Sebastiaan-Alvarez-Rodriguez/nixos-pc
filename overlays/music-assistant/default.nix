@@ -1,6 +1,6 @@
 { inputs, ... }:
 self: prev: {
-  music-assistant = inputs.nixpkgs-unstable.legacyPackages.${prev.stdenv.hostPlatform.system}.music-assistant.overrideAttrs(old: {
+  music-assistant = inputs.nixpkgs.legacyPackages.${prev.stdenv.hostPlatform.system}.music-assistant.overrideAttrs(old: {
     # remove mDNS entries for streams. Use your own mDNS publisher for services '_snapcast._tcp' and '_snapcast-stream._tcp' types, e.g:
     # my.services.avahi.extra-service-files = {
     #   snapcast = ''
@@ -26,7 +26,7 @@ self: prev: {
       substituteInPlace music_assistant/providers/snapcast/provider.py --replace-fail '"--http.enabled=true",' '"--http.enabled=true", "--server.mdns_enabled=false", "--tcp-streaming.publish=false",'
     '';
 
-    # do not check my build (upstream already checked, and my change does not alter the code)
+    # do not check my build (upstream already checked, and my code makes no big changes)
     checkPhase = "true";
     installCheckPhase = "true";
     doCheck = false;

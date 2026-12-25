@@ -196,6 +196,7 @@
       config-path = "/data/music-assistant";
       backup-routes = [ "xenon" ];
       providers = [ "snapcast" "spotify" "spotify_connect" ];
+      secret-file = config.age.secrets."helium/music-assistant/music-assistant-spotify".path;
     };
     # snapserver = {
     #   enable = true;
