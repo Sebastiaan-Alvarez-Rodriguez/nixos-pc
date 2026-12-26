@@ -95,7 +95,7 @@ in {
       providers = cfg.providers ++ default-required-providers ++ lib.optionals hass-enabled [ "hass" "hass_players" ] ++ lib.optional jellyfin-enabled "jellyfin";
       package = cfg.package;
     };
-    services.home-assistant.extraComponents = [ "music_assistant" ];
+    services.home-assistant.extraComponents = lib.optionals hass-enabled [ "music_assistant" ];
 
     systemd.services.music-assistant.serviceConfig = {
       EnvironmentFile = cfg.secret-file;
