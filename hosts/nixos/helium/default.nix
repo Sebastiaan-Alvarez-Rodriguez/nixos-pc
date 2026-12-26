@@ -51,6 +51,7 @@
     avahi = {
       enable = true;
       allow-interfaces = [ "enp2s0" ];
+      deny-interfaces = [ "podman0" ];
       host = "h";
     };
     backup = {
@@ -193,10 +194,14 @@
     };
     music-assistant = {
       enable = true;
+      spotify = {
+        enable = true;
+        soloist-pairing.interface = "enp2s0";
+        secret-file = config.age.secrets."helium/music-assistant/music-assistant-spotify".path;
+      };
       config-path = "/data/music-assistant";
       backup-routes = [ "xenon" ];
       providers = [ "snapcast" "spotify" "spotify_connect" ];
-      secret-file = config.age.secrets."helium/music-assistant/music-assistant-spotify".path;
     };
     # snapserver = {
     #   enable = true;

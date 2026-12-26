@@ -34,9 +34,24 @@ in {
       description = "package to use";
     };
 
-    secret-file = mkOption {
-      type = types.str;
-      description = "path to secret-file containing MASS_APP_VAR_SPOTIFY_CLIENT_ID=\"secret here\"";
+    spotify = {
+      enable = mkEnableOption "enable spotify-related stuff, among which soloist. We trick music-assistant to use the nixpkgs-provided soloist instead of trying to download that itself";
+      soloist-pairing = {
+        port = mkOption {
+          type = types.port;
+          default = 10101;
+          description = "Internal port that soloist will use for pairing with the spotify app. This is required once to authorize soloist playback (during setup of spotify plugin).";
+        };
+        interface = mkOption {
+          type = types.str;
+          default = "enp2s0";
+          description = "interface to listen on for spotify soloist pairing.";
+        };
+      };
+      secret-file = mkOption {
+        type = types.str;
+        description = "path to secret-file containing MASS_APP_VAR_SPOTIFY_CLIENT_ID=\"secret here\". Get this by creating an application on dev.spotify.com (btw, set the 'https://music-assistant.io/callback' as a valid redirect_uri)";
+      };
     };
 
     ports = {
@@ -97,9 +112,41 @@ in {
     };
     services.home-assistant.extraComponents = lib.optionals hass-enabled [ "music_assistant" ];
 
-    systemd.services.music-assistant.serviceConfig = {
-      EnvironmentFile = cfg.secret-file;
+    systemd.services.music-assistant.serviceConfig = lib.mkIf cfg.spotify.enable {
+      EnvironmentFile = cfg.spotify.secret-file;
+      # Allow syscalls needed by the headless pulseaudio subprocess
+      SystemCallFilter = lib.mkForce [ "@system-service" ];
+      RestrictRealtime = lib.mkForce false;
+      LockPersonality = lib.mkForce false;
     };
+
+    # systemd.services.music-assistant.preStart = ''
+    #   mkdir -p "$STATE_DIRECTORY/soloist"
+    #   install -m 0755 ${lib.getExe pkgs.soloist} "$STATE_DIRECTORY/soloist/soloist"
+    # '';
+
+    systemd.services.music-assistant.path = lib.optional cfg.spotify.enable pkgs.pulseaudio;
+    systemd.services.music-assistant.environment = lib.mkIf cfg.spotify.enable {
+      LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.libpulseaudio ];
+    };
+    systemd.services.music-assistant.preStart = let
+      soloistWrapped = pkgs.symlinkJoin {
+        name = "soloist-port-pinned";
+        paths = [ pkgs.soloist ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = let bind-port-override = inputs.self.packages.${system}.bind-port-override; in ''
+          wrapProgram $out/bin/soloist \
+            --prefix LD_PRELOAD : "${bind-port-override}/lib/libbindoverride.so" \
+            --set-default BIND_PORT_OVERRIDE_PORT "${builtins.toString cfg.spotify.soloist-pairing.port}" \
+            --set-default BIND_PORT_OVERRIDE_INTERFACE "0.0.0.0" \
+            --set-default BIND_ALLOW_IFACE "${cfg.spotify.soloist-pairing.interface}"
+        '';
+        meta.mainProgram = "soloist";
+      };
+    in lib.mkIf cfg.spotify.enable ''
+      mkdir -p "$STATE_DIRECTORY/soloist"
+      ln -sfn ${lib.getExe soloistWrapped} "$STATE_DIRECTORY/soloist/soloist"
+    '';
 
     # send advertisements for music-assistant port.
     my.services.avahi.extra-service-files = {
@@ -155,6 +202,6 @@ in {
         '';
       };
     };
-    networking.firewall.allowedTCPPorts = [ cfg.ports.snapclient-connections ]; # must listen for snapcast devices
+    networking.firewall.allowedTCPPorts = [ cfg.ports.snapclient-connections ] ++ lib.optional cfg.spotify.enable cfg.spotify.soloist-pairing.port; # must listen for snapcast devices, and soloist pairings.
   };
 }

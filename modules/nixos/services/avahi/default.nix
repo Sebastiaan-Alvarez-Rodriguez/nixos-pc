@@ -43,11 +43,11 @@ in {
         openFirewall = true; # NOTE: this opens 5353 udp. Ensure no WAN traffic can enter here.
         # nssmdns = true;
         settings = {
-          publish.enable = true; # otherwise services cannot publish themselves
-          publish.userServices = true;
+          publish.disable-publishing = false; # otherwise services cannot publish themselves
+          publish.disable-user-service-publishing = false;
 
-          server.hostName = cfg.host;
-          server.domainName = cfg.domain;
+          server.host-name = cfg.host;
+          server.domain-name = cfg.domain;
           server.allow-interfaces = cfg.allow-interfaces;
           server.deny-interfaces = cfg.deny-interfaces;
         };
