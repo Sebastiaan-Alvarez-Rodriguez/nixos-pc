@@ -41,15 +41,25 @@ in {
         enable = true;
         extraServiceFiles = cfg.extra-service-files;
         openFirewall = true; # NOTE: this opens 5353 udp. Ensure no WAN traffic can enter here.
-        # nssmdns = true;
+        nssmdns4 = true;
         settings = {
-          publish.disable-publishing = false; # otherwise services cannot publish themselves
-          publish.disable-user-service-publishing = false;
-
-          server.host-name = cfg.host;
-          server.domain-name = cfg.domain;
-          server.allow-interfaces = cfg.allow-interfaces;
-          server.deny-interfaces = cfg.deny-interfaces;
+          server = {
+            host-name = cfg.host;
+            domain-name = cfg.domain;
+            allow-interfaces = cfg.allow-interfaces;
+            deny-interfaces = cfg.deny-interfaces;
+            enable-dbus = true;
+            use-ipv4 = true;
+            use-ipv6 = true;
+          };
+          publish = {
+            publish-addresses = true;
+            publish-domain = true;
+            publish-hinfo = false;
+            publish-workstation = false;
+            disable-publishing = false; # otherwise services cannot publish themselves
+            disable-user-service-publishing = false;
+          };
         };
       };
       dbus.enable = true; # for configuring new services through dbus

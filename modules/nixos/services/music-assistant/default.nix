@@ -15,6 +15,8 @@
 # - first go to settings > system > webserver and change from whatever ip address to the url you access with, e.g. ma.<host>
 # - go to settings > music sources > add source > spotify
 # - just authenticate (to ensure you stay within timeouts, first login to spotify in another tab, then click authenticate)
+#   > NOTE: Ensure that the account you autenticate with is enabled in the 'User management' tab belonging to the app belonging to the client id used in my.services.music-assistant.spotify.secret-file. Otherwise the MA log will show a 403 forbidden at this step.
+#   > you can add up to 5 users with a 'personal app'.
 # - with playback authorization, pick the 'web' version. If you are not returned / timeouts etc, just copy the full spotify url and paste it into the input url box below the authorize button options
 # - go to developer.spotify.com, log in with regular spotify credentials.
 # - make a new project
